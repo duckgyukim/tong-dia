@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#8B4B3B">
+<title>설진 학습 도우미 — 자동 분석</title>
+
+<!-- 나눔글꼴 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: 'Nanum Gothic', sans-serif;
+    background: #F5EFE6;
+    color: #333;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  header {
+    background: #8B4B3B;
+    color: white;
+    padding: 16px 14px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 800;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  header .sub { display:block; font-size:13px; font-weight:400; opacity:.85; margin-top:2px; }
+
+  main { padding: 14px; max-width: 600px; margin: 0 auto; padding-bottom: 80px; }
+
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .card h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #8B4B3B;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #F0E5D8;
+  }
+
+  /* 큰 버튼 (button / label 공통) */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 56px;
+    border: none;
+    border-radius: 10px;
+    background: #A66359;
+    color: white;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 10px;
+    text-align: center;
+    text-decoration: none;
+    user-select: none;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn.secondary { background: #B89888; }
+  .btn.save {
+    background: #5C8D5A;
+    margin-top: 4px;
+    font-size: 20px;
+    min-height: 64px;
+  }
+  .btn.danger { background: #C5705F; }
+
+  /* 미리보기 */
+  #previewWrap {
+    background: #1f1f1f;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #888;
+    font-size: 15px;
+  }
+  #preview { max-width: 100%; height: auto; display: block; }
+  #previewWrap.empty #preview { display: none; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .slider-row label { width: 50px; font-weight: 700; }
+  .slider-row .val { width: 50px; text-align: right; font-variant-numeric: tabular-nums; }
+  input[type="range"] { flex: 1; height: 32px; }
+  .slider-note { font-size: 13px; color: #999; margin-top: 4px; }
+
+  /* 가이드 카드 */
+  .guide-card { background: #EEF4ED; border-left: 5px solid #5C8D5A; }
+  .guide-card h2 { color: #3F6B3D; border-bottom-color: #D5E5D2; }
+  .guide-list { padding-left: 20px; }
+  .guide-list li { margin-bottom: 6px; }
+
+  /* 분석 결과 카드 */
+  .analysis-card { background: #FFF8EE; border: 2px solid #D9B382; }
+  .analysis-card h2 { color: #8B4B3B; border-bottom-color: #E8D5B7; }
+
+  /* 변증 진단 카드 (분석 결과의 임상 해석) */
+  .diagnosis-card { background: #FFF3F0; border: 2px solid #D9A582; }
+  .diagnosis-card h2 { color: #8B4B3B; border-bottom-color: #E8C7B7; }
+  .diagnosis-section {
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px dashed #E8D5B7;
+  }
+  .diagnosis-label {
+    font-size: 14px; color: #888; font-weight: 700; margin-bottom: 8px;
+  }
+  .interpretation-list { list-style: none; padding: 0; }
+  .interpretation-list li {
+    padding: 8px 0;
+    border-bottom: 1px dotted #F0E5D8;
+    line-height: 1.5; font-size: 14px;
+  }
+  .interpretation-list li:last-child { border-bottom: none; }
+  .interpretation-list .axis {
+    font-weight: 700; color: #8B4B3B; margin-right: 8px;
+  }
+  .interpretation-list .val {
+    display: inline-block; padding: 1px 8px; margin-right: 6px;
+    background: #FAF0E8; color: #5C3A2E; border-radius: 10px;
+    font-weight: 700; font-size: 13px;
+  }
+  .pattern {
+    background: white; border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px;
+    border-left: 4px solid #C5705F;
+  }
+  .pattern:last-child { margin-bottom: 0; }
+  .pattern .name {
+    font-weight: 800; color: #8B4B3B;
+    font-size: 16px; margin-bottom: 4px;
+  }
+  .pattern .desc {
+    font-size: 14px; color: #5C3A2E;
+    margin-bottom: 6px; line-height: 1.5;
+  }
+  .pattern .advice {
+    font-size: 13px; color: #555;
+    background: #FAF6F0; padding: 6px 8px;
+    border-radius: 4px; line-height: 1.5;
+  }
+  .pattern .advice::before {
+    content: '🌿 권고  '; font-weight: 700; color: #5C8D5A;
+  }
+
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .analysis-cell {
+    background: white;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border-left: 4px solid #B89888;
+  }
+  .analysis-cell .label { font-size: 13px; color: #888; font-weight: 700; }
+  .analysis-cell .value { font-size: 18px; color: #8B4B3B; font-weight: 800; margin-top: 2px; }
+
+  .analysis-sentence {
+    background: white;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    color: #5C3A2E;
+    border-left: 4px solid #8B4B3B;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .analysis-sentence.empty { color: #999; font-weight: 400; border-left-color: #ddd; }
+  .analysis-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+  /* 측정 지표 (작은 텍스트) */
+  .metrics {
+    background: #FAF6F0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+    color: #777;
+    line-height: 1.6;
+  }
+  .metrics .swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid #ccc;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  /* 태그 */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #E8DFD3;
+    color: #5C3A2E;
+    white-space: nowrap;
+  }
+  .tag.tone-창백 { background: #F0EDE8; color: #888; }
+  .tag.tone-담홍 { background: #F8D7CC; color: #8B4B3B; }
+  .tag.tone-홍   { background: #E89B8B; color: white; }
+  .tag.tone-강홍 { background: #C5705F; color: white; }
+  .tag.tone-자   { background: #8B5A75; color: white; }
+  .tag.tone-황   { background: #E8C97A; color: #5C3A2E; }
+  .tag.tone-백   { background: #F5F1EA; color: #555; border: 1px solid #ddd; }
+  .tag.tone-후   { background: #C4A45A; color: white; }
+  .tag.tone-결과 { background: #8B4B3B; color: white; }
+
+  /* ── 관찰 항목 카드 ──
+     자동 픽셀 분석으로 잡기 어려운 형태·부위 특징(방대/수박/사각/설첨 갈라짐/
+     치흔/설근 돌기/측면 청색/망자/열문 위치)을 사용자가 직접 표시합니다.
+     선택값은 manualObs 에 저장되고, 규칙 엔진이 자동값과 함께 사용합니다. */
+  .observe-card { background: #F0F4F8; border-left: 5px solid #5A7AA8; }
+  .observe-card h2 { color: #3F4A6B; border-bottom-color: #D3DCE8; }
+  .observe-card .memo-row .memo-label { color: #3F4A6B; font-size: 15px; }
+  /* 형태·열문 위치는 라디오(한 개만)로 동작하지만,
+     "측면 청색/설근 돌기/설근 무태/망자" 같은 부가 관찰은
+     서로 독립적으로 켜고 끌 수 있어야 해서 별도 그리드를 둡니다. */
+  .observe-card .pill-group {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .observe-card .pill {
+    border-color: #D3DCE8; color: #3F4A6B;
+    min-height: 48px; font-size: 15px;
+  }
+  .observe-card .pill.selected {
+    background: #5A7AA8; color: white; border-color: #5A7AA8;
+    box-shadow: 0 2px 6px rgba(90, 122, 168, 0.35);
+  }
+  /* 토글형(독립 boolean) 알약 그리드 — 2열 */
+  .observe-card .toggle-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin-bottom: 4px;
+  }
+  /* 부가 관찰은 5개 항목이라 토글 전용 그리드를 별도로 둡니다 */
+  .observe-card .pill.toggle {
+    min-height: 48px; font-size: 15px;
+    background: white; color: #3F4A6B;
+    border: 2px solid #D3DCE8; border-radius: 26px;
+    font-family: inherit; font-weight: 700; cursor: pointer;
+    user-select: none;
+  }
+  .observe-card .pill.toggle.selected {
+    background: #5A7AA8; color: white; border-color: #5A7AA8;
+    box-shadow: 0 2px 6px rgba(90, 122, 168, 0.35);
+  }
+  .observe-hint {
+    font-size: 13px; color: #6B7A99;
+    margin: 2px 0 10px 0; line-height: 1.5;
+  }
+
+  /* 컨디션 메모 카드 */
+  .memo-card { background: #F4F0F8; border-left: 5px solid #7A6BA8; }
+  .memo-card h2 { color: #4A3F6B; border-bottom-color: #DCD3E8; }
+  .memo-row {
+    margin-bottom: 14px;
+  }
+  .memo-row:last-child { margin-bottom: 0; }
+  .memo-row .memo-label {
+    display: block;
+    font-weight: 700;
+    color: #4A3F6B;
+    margin-bottom: 8px;
+    font-size: 16px;
+  }
+  /* 알약(필) 형태 3지선다 — 어르신도 쉽게 누르도록 크게 */
+  .pill-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .pill {
+    min-height: 52px;
+    border: 2px solid #DCD3E8;
+    background: white;
+    color: #4A3F6B;
+    border-radius: 26px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+  }
+  .pill:active { transform: scale(0.97); }
+  .pill.selected {
+    background: #7A6BA8;
+    color: white;
+    border-color: #7A6BA8;
+    box-shadow: 0 2px 6px rgba(122, 107, 168, 0.35);
+  }
+  /* 자유 메모 텍스트 박스 */
+  .memo-textarea {
+    width: 100%;
+    min-height: 80px;
+    padding: 12px;
+    border: 2px solid #DCD3E8;
+    border-radius: 10px;
+    background: white;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #333;
+    resize: vertical;
+  }
+  .memo-textarea:focus {
+    outline: none;
+    border-color: #7A6BA8;
+  }
+  /* 저장된 기록 안의 메모 표시 줄 */
+  .record .memo-line {
+    margin-top: 6px; font-size: 13px;
+    background: #F4F0F8; border-left: 3px solid #7A6BA8;
+    padding: 4px 8px; border-radius: 4px; line-height: 1.4;
+    color: #4A3F6B; white-space: pre-wrap; word-break: break-word;
+  }
+
+  /* 변화 추이 */
+  .trend-card { background: #F0EBE3; }
+  .trend-summary {
+    background: white; padding: 12px; border-radius: 8px;
+    margin-bottom: 12px; line-height: 1.6; font-size: 15px;
+  }
+  .trend-summary .arrow { font-weight: 800; color: #8B4B3B; margin-right: 4px; }
+  .trend-table {
+    background: white; border-radius: 8px; padding: 10px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px; line-height: 1.7; overflow-x: auto; white-space: nowrap;
+  }
+  .trend-row {
+    display: grid; grid-template-columns: 95px 1fr;
+    gap: 8px; padding: 4px 0; border-bottom: 1px dashed #EEE;
+  }
+  .trend-row:last-child { border-bottom: none; }
+  .trend-row .d { color: #888; font-size: 12px; }
+  .trend-empty { color: #999; text-align: center; padding: 16px; }
+
+  /* 저장된 기록 */
+  .record {
+    display: flex; gap: 12px; padding: 12px;
+    background: #FAF6F0; border-radius: 10px; margin-bottom: 10px;
+  }
+  .record img {
+    width: 80px; height: 80px; object-fit: cover;
+    border-radius: 6px; cursor: pointer; flex-shrink: 0;
+  }
+  .record .info { flex: 1; font-size: 15px; }
+  .record .date { font-size: 13px; color: #888; margin-bottom: 4px; }
+  .record .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .record .analysis-line {
+    margin-top: 6px; font-size: 13px;
+    background: #FFF8EE; border-left: 3px solid #8B4B3B;
+    padding: 4px 8px; border-radius: 4px; line-height: 1.4;
+    color: #5C3A2E;
+  }
+  .record .del {
+    background: none; border: none; color: #C5705F;
+    font-size: 22px; cursor: pointer; padding: 0 4px; align-self: flex-start;
+  }
+  .empty-msg { text-align: center; color: #999; padding: 20px; }
+
+  /* 데이터 관리 */
+  .data-card .btn { margin-bottom: 8px; }
+  .data-card .btn:last-child { margin-bottom: 0; }
+  .data-info {
+    margin-top: 10px; padding: 8px 12px;
+    background: #FAF6F0; border-radius: 6px;
+    font-size: 14px; color: #666;
+  }
+
+  /* 푸터 */
+  footer { text-align: center; padding: 20px 16px 30px; font-size: 14px; color: #888; }
+
+  /* 모달 */
+  .modal {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 16px;
+  }
+  .modal.show { display: flex; }
+  .modal img { max-width: 100%; max-height: 90vh; border-radius: 8px; }
+  .modal .close {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(255,255,255,0.2); color: white; border: none;
+    width: 44px; height: 44px; border-radius: 22px;
+    font-size: 22px; cursor: pointer;
+  }
+
+  /* ── 앱 내 카메라 모달 ──
+     <video> 에 카메라 영상을 실시간으로 띄워두고
+     "찍기" 버튼으로 현재 프레임을 캔버스에 스냅샷 → JPEG 로 변환합니다.
+     이렇게 하면 아이폰의 HEIC 형식, 사진의 EXIF 회전 정보 등
+     기존 <input capture> 방식에서 자주 깨지던 문제들을 우회할 수 있습니다. */
+  .camera-modal {
+    flex-direction: column;
+    background: #000;
+    padding: 0;
+  }
+  .camera-modal .cam-stage {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #000;
+  }
+  .camera-modal video {
+    width: 100%;
+    height: 100%;
+    max-height: 80vh;
+    object-fit: contain;
+    background: #000;
+  }
+  .camera-controls {
+    display: flex;
+    gap: 10px;
+    padding: 14px;
+    width: 100%;
+    max-width: 600px;
+    background: #111;
+  }
+  .camera-btn {
+    min-height: 64px;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    color: white;
+  }
+  .camera-btn.capture { flex: 1; background: #5C8D5A; font-size: 20px; }
+  .camera-btn.cancel  { flex: 0 0 110px; background: #555; }
+  .camera-btn:active  { transform: scale(0.98); }
+  .camera-error {
+    color: #ffb0a0;
+    padding: 14px;
+    font-size: 14px;
+    text-align: center;
+    background: #221111;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  설진 학습 도우미
+  <span class="sub">사진 한 장으로 자동 분석</span>
+</header>
+
+<main>
+
+  <!-- 촬영 가이드 -->
+  <section class="card guide-card">
+    <h2>📋 촬영 안내</h2>
+    <ul class="guide-list">
+      <li>가능하면 <strong>자연광</strong>에서 촬영하세요.</li>
+      <li>식사·양치 직후, 색이 강한 음료(커피·차) 직후는 피해주세요.</li>
+      <li>혀에 힘 주지 말고 자연스럽게 내미세요.</li>
+      <li>혀가 사진 <strong>중앙</strong>에 크게 들어오게 찍어주세요.</li>
+    </ul>
+  </section>
+
+  <!-- 카드 1: 사진 입력 -->
+  <section class="card">
+    <h2>1. 혀 사진</h2>
+    <button type="button" class="btn"           id="cameraBtn">📷 촬영하기</button>
+    <button type="button" class="btn secondary" id="galleryBtn">🖼 갤러리에서 불러오기</button>
+    <div style="margin-top:6px;font-size:14px;color:#888;">
+      위 버튼이 안 먹히면 ↓ 직접 선택
+      <input type="file" id="fallbackInput" accept="image/*" style="display:block;margin-top:4px;font-size:14px;">
+    </div>
+    <div id="debugLog" style="margin-top:10px;padding:8px;background:#FAFAFA;border-radius:6px;font-size:12px;color:#666;font-family:monospace;line-height:1.5;display:none;white-space:pre-wrap;"></div>
+  </section>
+
+  <!-- 카드 2: 미리보기 (보기용 보정만 — 분석은 항상 원본) -->
+  <section class="card">
+    <h2>2. 미리보기</h2>
+    <div id="previewWrap" class="empty">
+      <span id="placeholder">사진을 먼저 불러오세요</span>
+      <canvas id="preview"></canvas>
+    </div>
+    <div class="slider-row">
+      <label>밝기</label>
+      <input type="range" id="brightness" min="-100" max="100" value="0">
+      <span class="val" id="brightnessVal">0</span>
+    </div>
+    <div class="slider-row">
+      <label>대비</label>
+      <input type="range" id="contrast" min="-100" max="100" value="0">
+      <span class="val" id="contrastVal">0</span>
+    </div>
+    <button class="btn secondary" id="resetBtn">슬라이더 초기화</button>
+    <button class="btn" id="reanalyzeBtn">🔄 다시 분석</button>
+    <button class="btn danger" id="clearImageBtn">🗑 사진 지우기 (전체 초기화)</button>
+    <p class="slider-note">※ 슬라이더는 보기 보정용일 뿐이며, 분석은 항상 원본 이미지로 수행합니다.</p>
+  </section>
+
+  <!-- 카드 3: 자동 분석 결과 -->
+  <section class="card analysis-card">
+    <h2>3. 자동 분석 결과</h2>
+
+    <div class="analysis-grid" id="analysisGrid">
+      <div class="analysis-cell"><div class="label">혀 색 (舌色)</div><div class="value" id="vColor">-</div></div>
+      <div class="analysis-cell"><div class="label">설태 (舌苔)</div><div class="value" id="vCoating">-</div></div>
+      <div class="analysis-cell"><div class="label">형태 (舌形)</div><div class="value" id="vShape">-</div></div>
+      <div class="analysis-cell"><div class="label">윤택 (潤澤)</div><div class="value" id="vMoisture">-</div></div>
+    </div>
+
+    <div class="analysis-sentence empty" id="analysisSentence">
+      사진을 불러오면 자동으로 변증 분석 결과가 표시됩니다.
+    </div>
+
+    <div class="analysis-tags" id="analysisTags"></div>
+
+    <!-- 변증 진단 — 매칭된 모든 규칙을 풀어서 보여주는 영역.
+         자동값 + 관찰값을 합쳐 rules 에 통과시키고, 각 규칙의 이름·의미·권고를
+         .pattern 카드 형식으로 출력합니다. 빈 상태(매칭 0건)면 안내문만 표시. -->
+    <div class="diagnosis-section" id="diagnosisSection" style="display:none;">
+      <div class="diagnosis-label">📋 변증 진단 (매칭된 규칙별 상세)</div>
+      <div id="diagnosisList"></div>
+    </div>
+
+    <div class="metrics" id="metricsBox" style="display:none;"></div>
+  </section>
+
+  <!-- 카드 3-A: 관찰 항목 (사용자 직접 체크) -->
+  <!--
+    자동 픽셀 분석은 색상·태 면적은 잘 잡지만, 혀의 "모양"(방대/수박/사각/설첨 갈라짐/
+    치흔)이나 부위별 특징(설근 돌기, 측면 청색, 망자, 열문 위치)은 신뢰성 있게
+    검출하기 어렵습니다. 그래서 거울이나 사진을 보고 사용자가 직접 표시하도록 했고,
+    이 값은 자동 분석값과 합쳐져 변증 진단에 반영됩니다.
+    같은 버튼을 한 번 더 누르면 선택이 해제됩니다(라디오 그룹 / 토글 모두 동일).
+  -->
+  <section class="card observe-card">
+    <h2>3-A. 관찰 항목 (직접 체크)</h2>
+    <p class="observe-hint">
+      거울이나 사진을 보고 해당하는 항목을 눌러 주세요.
+      선택된 버튼을 다시 누르면 해제됩니다. 비워두면 자동 분석값만 사용됩니다.
+    </p>
+
+    <div class="memo-row">
+      <span class="memo-label">👅 형태 (한 가지)</span>
+      <div class="pill-group" data-obs="shape">
+        <button type="button" class="pill" data-value="방대">방대</button>
+        <button type="button" class="pill" data-value="수박">수박</button>
+        <button type="button" class="pill" data-value="사각">사각</button>
+        <button type="button" class="pill" data-value="설첨갈라짐">설첨 갈라짐</button>
+        <button type="button" class="pill" data-value="치흔">치흔</button>
+      </div>
+    </div>
+
+    <div class="memo-row">
+      <span class="memo-label">🔎 부가 관찰 (여러 개 가능)</span>
+      <div class="toggle-grid" data-obs-toggle>
+        <button type="button" class="pill toggle" data-toggle="sideBlue">측면 청색</button>
+        <button type="button" class="pill toggle" data-toggle="rootSpot">설근 돌기</button>
+        <button type="button" class="pill toggle" data-toggle="rootBare">설근 무태</button>
+        <button type="button" class="pill toggle" data-toggle="redSpots">망자</button>
+      </div>
+    </div>
+
+    <div class="memo-row">
+      <span class="memo-label">🩹 열문 위치 (한 가지)</span>
+      <div class="pill-group" data-obs="crackPos">
+        <button type="button" class="pill" data-value="중앙">중앙부 (소화기)</button>
+        <button type="button" class="pill" data-value="세로">세로 길게 (전반)</button>
+        <button type="button" class="pill" data-value="설첨">설첨 부근 (심·폐)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 카드 4: 오늘의 컨디션 메모 (선택 입력) -->
+  <!--
+    설진은 그날의 컨디션(수면·피로·식사)에 영향을 많이 받기 때문에
+    추후 변화 추이를 해석할 때 이 메모가 중요한 단서가 됩니다.
+    꼭 입력하지 않아도 되며, 비워두면 record.memo 의 각 항목은 null 로 저장됩니다.
+  -->
+  <section class="card memo-card">
+    <h2>4. 오늘의 컨디션 메모 (선택 입력)</h2>
+
+    <div class="memo-row">
+      <span class="memo-label">😴 수면</span>
+      <div class="pill-group" data-memo="sleep">
+        <button type="button" class="pill" data-value="좋음">좋음</button>
+        <button type="button" class="pill" data-value="보통">보통</button>
+        <button type="button" class="pill" data-value="나쁨">나쁨</button>
+      </div>
+    </div>
+
+    <div class="memo-row">
+      <span class="memo-label">💪 피로</span>
+      <div class="pill-group" data-memo="fatigue">
+        <button type="button" class="pill" data-value="적음">적음</button>
+        <button type="button" class="pill" data-value="보통">보통</button>
+        <button type="button" class="pill" data-value="많음">많음</button>
+      </div>
+    </div>
+
+    <div class="memo-row">
+      <span class="memo-label">🍚 식사</span>
+      <div class="pill-group" data-memo="meals">
+        <button type="button" class="pill" data-value="가벼움">가벼움</button>
+        <button type="button" class="pill" data-value="보통">보통</button>
+        <button type="button" class="pill" data-value="과식">과식</button>
+      </div>
+    </div>
+
+    <div class="memo-row">
+      <span class="memo-label">📝 자유 메모</span>
+      <textarea class="memo-textarea" id="memoNote"
+                placeholder="예: 어제 늦게까지 커피를 마셨음, 감기 기운, 약 복용 중 …"></textarea>
+    </div>
+  </section>
+
+  <!-- 저장 -->
+  <button class="btn save" id="saveBtn">💾 분석 결과 저장하기</button>
+
+  <!-- 카드 5: 변화 추이 -->
+  <section class="card trend-card">
+    <h2>5. 변화 추이 (최근 5개)</h2>
+    <div id="trendSummary" class="trend-summary">
+      <span class="trend-empty">기록이 2개 이상 쌓이면 변화 방향이 표시됩니다.</span>
+    </div>
+    <div id="trendTable" class="trend-table">
+      <div class="trend-empty">아직 기록 없음</div>
+    </div>
+  </section>
+
+  <!-- 카드 6: 저장된 기록 -->
+  <section class="card">
+    <h2>6. 저장된 기록</h2>
+    <div id="recordList">
+      <p class="empty-msg">아직 저장된 기록이 없습니다.</p>
+    </div>
+  </section>
+
+  <!-- 데이터 관리 -->
+  <section class="card data-card">
+    <h2>📦 데이터 관리</h2>
+    <button class="btn secondary" id="exportBtn">⬇ 전체 기록 JSON 으로 내보내기</button>
+    <button class="btn danger"    id="clearBtn">🗑 모든 기록 지우기</button>
+    <div class="data-info" id="dataInfo">기록 0개 · 저장 용량 0 KB</div>
+  </section>
+
+</main>
+
+<footer>이 앱은 의료 진단용이 아닙니다.</footer>
+
+<div class="modal" id="modal">
+  <button class="close" onclick="closeModal()">✕</button>
+  <img id="modalImg" alt="">
+</div>
+
+<!-- 앱 내 카메라 모달 ──
+     "📷 촬영하기" 버튼이 눌리면 navigator.mediaDevices.getUserMedia 로
+     실시간 영상을 받아 이 <video> 에 보여주고,
+     "📸 찍기" 를 누르는 순간의 프레임을 캔버스로 스냅샷합니다.
+     playsinline 은 iOS 사파리에서 전체화면으로 튀어나가지 않게 해주는 필수 속성입니다. -->
+<div class="modal camera-modal" id="cameraModal">
+  <div class="cam-stage">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+  </div>
+  <div class="camera-error" id="cameraError" style="display:none;"></div>
+  <div class="camera-controls">
+    <button type="button" class="camera-btn capture" id="captureBtn">📸 찍기</button>
+    <button type="button" class="camera-btn cancel"  id="cameraCancelBtn">✕ 취소</button>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+ * 설진 학습 도우미 — 전(全) 자동 분석 버전
+ *
+ * 사용 흐름:
+ *   1) 사용자가 사진을 불러옴
+ *   2) 이미지 디코드 후 즉시 autoAnalyzeImage() 실행
+ *      → 혀 색·설태·형태·윤택 4가지를 픽셀 색 통계로 추정
+ *   3) 규칙 엔진(rules) 으로 변증 경향 문장 생성
+ *   4) 사용자는 결과를 확인하고 "💾 저장" 만 누르면 됨
+ *
+ * 한계: 순수 JavaScript + Canvas 만으로는 색·밝기 통계만 다룰 수 있습니다.
+ *      형태(치흔/열문) 같은 기하학적 특징은 정확도가 매우 낮으니 참고용으로만
+ *      사용하시고, 학습 보조 도구로만 활용하세요.
+ * ================================================================ */
+
+/* ----- 전역 상태 ----- */
+let originalImage = null;              // 사용자가 불러온 원본 이미지
+let lastAnalysis  = null;              // 가장 최근 자동 분석 결과
+const STORAGE_KEY = 'tongueRecords_v2'; // (스키마 v2: 자동 전용)
+const MAX_SIDE    = 800;
+
+/* 컨디션 메모 — 사용자가 알약 버튼으로 고른 값을 여기에 보관합니다.
+   고르지 않으면 null 로 저장되며, 자유 메모(note) 는 textarea 에서 직접 읽습니다. */
+let memoState = { sleep: null, fatigue: null, meals: null };
+
+/* 관찰 항목 — 자동 분석으로는 잡히지 않는 형태/부위 특징을
+   사용자가 직접 표시합니다. 규칙 엔진은 이 값을 'manualObs.xxx' 키로 참조합니다.
+     - shape    : '방대' / '수박' / '사각' / '설첨갈라짐' / '치흔' / null
+     - sideBlue : 측면이 푸른빛(boolean)
+     - rootSpot : 설근 돌기(boolean)
+     - rootBare : 설근 무태(boolean)
+     - redSpots : 망자(boolean)
+     - crackPos : '중앙' / '세로' / '설첨' / null  (열문 위치) */
+let manualObs = {
+  shape: null,
+  sideBlue: false,
+  rootSpot: false,
+  rootBare: false,
+  redSpots: false,
+  crackPos: null
+};
+
+/* ----- DOM ----- */
+const canvas        = document.getElementById('preview');
+const ctx           = canvas.getContext('2d');
+const previewWrap   = document.getElementById('previewWrap');
+const placeholder   = document.getElementById('placeholder');
+const brightnessEl  = document.getElementById('brightness');
+const contrastEl    = document.getElementById('contrast');
+const brightnessVal = document.getElementById('brightnessVal');
+const contrastVal   = document.getElementById('contrastVal');
+const recordListEl  = document.getElementById('recordList');
+
+/* ----- 디버그 로그 (콘솔이 없어도 화면에서 확인 가능) ----- */
+function dbg(msg) {
+  console.log('[설진앱]', msg);
+  const el = document.getElementById('debugLog');
+  if (!el) return;
+  el.style.display = 'block';
+  el.textContent += msg + '\n';
+  const lines = el.textContent.split('\n');
+  if (lines.length > 12) el.textContent = lines.slice(-12).join('\n');
+}
+
+/* ================================================================
+ * 1) 사진 불러오기
+ *
+ *  - 갤러리: 단순 <input type="file"> (변함 없음)
+ *  - 촬영하기: 가능하면 앱 내 카메라(getUserMedia) 모달을 띄우고,
+ *    실패하면 옛 방식(<input capture="environment">) 으로 자동 폴백.
+ *
+ *  왜 앱 내 카메라를 쓰나요?
+ *    옛 <input capture> 방식은 모바일 OS 의 카메라 앱을 빌려쓰는 구조라
+ *    아이폰의 HEIC 형식, EXIF 회전 정보, 사진앱 권한 등에서 자주 깨졌습니다.
+ *    getUserMedia 로 받은 영상을 캔버스에 그려 JPEG 로 만들면
+ *    "찍은 직후 화면에 안 나오는" 문제를 가장 확실히 피할 수 있습니다.
+ *    (단, getUserMedia 는 https:// 또는 localhost 환경에서만 동작하므로
+ *     file:// 로 직접 열린 경우엔 자동으로 옛 방식으로 폴백합니다.)
+ * ================================================================ */
+
+/* ----- 갤러리 / 폴백 입력은 옛 방식 그대로 ----- */
+function pickFile(useCapture) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  if (useCapture) input.setAttribute('capture', 'environment');
+  input.addEventListener('change', handleFile);
+  input.click();
+}
+document.getElementById('galleryBtn').addEventListener('click', () => pickFile(false));
+document.getElementById('fallbackInput').addEventListener('change', handleFile);
+
+/* ----- 촬영하기 버튼: 앱 내 카메라 우선, 실패 시 옛 방식 폴백 ----- */
+document.getElementById('cameraBtn').addEventListener('click', async () => {
+  try {
+    await openInAppCamera();
+  } catch (err) {
+    dbg('✗ 앱 내 카메라 실패: ' + (err && err.message ? err.message : err));
+    /* 폴백: 사용자에게 알리고 옛 <input capture> 방식으로 시도.
+       (file:// 로 열렸거나 권한 거부 시 여기로 옵니다.) */
+    const msg =
+      '앱 내 카메라를 열 수 없습니다.\n\n' +
+      '원인: ' + (err && err.message ? err.message : '알 수 없음') + '\n\n' +
+      '대안으로 시스템 카메라/파일 선택 창을 열까요?\n' +
+      '(브라우저로 file:// 경로를 직접 열면 카메라 권한이 차단됩니다.\n' +
+      ' 이때는 명령창에서 "python -m http.server" 등을 실행해\n' +
+      ' http://localhost:8000 으로 접속하시면 정상 동작합니다.)';
+    if (confirm(msg)) pickFile(true);
+  }
+});
+
+/* ----- 파일 입력(갤러리/폴백) 처리 ----- */
+function handleFile(e) {
+  try {
+    const file = e.target.files && e.target.files[0];
+    if (!file) { dbg('파일 선택 안 됨'); return; }
+    dbg(`① 파일: ${file.name} (${file.type || '형식?'}, ${(file.size/1024).toFixed(0)} KB)`);
+
+    /* HEIC 감지 — 확장자뿐 아니라 MIME 타입도 함께 확인.
+       카메라로 막 찍은 파일은 이름이 'image.jpg' 처럼 보여도 실제 내용이
+       HEIC 일 수 있어, file.type 까지 봐야 안전합니다. */
+    const lname = (file.name || '').toLowerCase();
+    const ftype = (file.type || '').toLowerCase();
+    const isHeic =
+      lname.endsWith('.heic') || lname.endsWith('.heif') ||
+      ftype === 'image/heic' || ftype === 'image/heif';
+    if (isHeic) {
+      alert('아이폰 HEIC 형식은 브라우저에서 표시되지 않을 수 있습니다.\n' +
+            '아이폰: 설정 → 카메라 → 형식 → "높은 호환성"(JPEG)으로 바꾸시거나,\n' +
+            'JPG/PNG 사본을 만들어 다시 시도해 주세요.\n\n' +
+            '※ "📷 촬영하기" 버튼을 사용하시면 형식 문제 없이 바로 촬영됩니다.');
+    }
+
+    const url = URL.createObjectURL(file);
+    dbg('② Object URL 생성됨');
+
+    const img = new Image();
+    img.onerror = () => {
+      dbg('✗ 이미지 디코드 실패');
+      URL.revokeObjectURL(url);
+      alert('이미지를 표시할 수 없습니다. (JPG, PNG, WebP 권장)\n' +
+            '아이폰 HEIC 형식이라면 "📷 촬영하기" 버튼을 이용해 주세요.');
+    };
+    img.onload = () => {
+      dbg(`③ 디코드 ${img.naturalWidth}×${img.naturalHeight}`);
+      displayLoadedImage(img);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  } catch (err) {
+    dbg('✗ 예외: ' + err.message);
+    alert('파일 처리 중 오류: ' + err.message);
+  } finally {
+    try { e.target.value = ''; } catch (_) {}
+  }
+}
+
+/* ----- 공통 파이프라인: 디코드된 Image 를 받아 캔버스에 그리고 자동 분석.
+   파일 입력 / 앱 내 카메라 양쪽에서 모두 호출됩니다. ----- */
+function displayLoadedImage(img) {
+  let w = img.naturalWidth, h = img.naturalHeight;
+  if (!w || !h) {
+    alert('이미지 크기를 알 수 없습니다.');
+    return false;
+  }
+  originalImage = img;
+
+  if (w >= h && w > MAX_SIDE) { h = Math.round(h * (MAX_SIDE / w)); w = MAX_SIDE; }
+  else if (h > MAX_SIDE)      { w = Math.round(w * (MAX_SIDE / h)); h = MAX_SIDE; }
+  canvas.width = w;
+  canvas.height = h;
+  dbg(`④ 캔버스 ${w}×${h}`);
+
+  previewWrap.classList.remove('empty');
+  placeholder.style.display = 'none';
+
+  brightnessEl.value = 0; contrastEl.value = 0;
+  brightnessVal.textContent = '0'; contrastVal.textContent = '0';
+  redraw();
+  dbg('⑤ 그리기 완료 ✓');
+
+  /* 미리보기 카드로 부드럽게 스크롤 — 사진이 들어왔다는 시각적 피드백 */
+  try { previewWrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+
+  /* ★ 핵심 — 이미지 로드 직후 자동 분석 */
+  runAutoAnalysis();
+  return true;
+}
+
+/* ================================================================
+ * 1-b) 앱 내 카메라 (getUserMedia)
+ *
+ *   openInAppCamera() : 카메라 권한을 받아 <video> 에 영상을 띄움.
+ *   captureFromCamera(): 현재 영상 프레임을 캔버스에 그려 JPEG Image 로 변환.
+ *   closeInAppCamera() : 카메라 스트림 정지 + 모달 닫기.
+ *
+ *   주의: getUserMedia 는 보안상 https:// 또는 localhost 에서만 허용됩니다.
+ *         file:// 로 직접 열린 페이지에서는 항상 거부되며, 그 경우엔
+ *         상위 호출자(촬영하기 버튼 핸들러)가 옛 방식으로 폴백합니다.
+ * ================================================================ */
+let cameraStream = null;
+
+async function openInAppCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error('이 브라우저는 카메라 API(getUserMedia)를 지원하지 않습니다.');
+  }
+
+  /* 후면 카메라(environment) 우선 요청.
+     데스크톱 웹캠처럼 후면이 없는 환경에서는 첫 시도가 OverconstrainedError 로
+     실패할 수 있으므로, 그때는 제약 없는 일반 video 로 다시 시도합니다. */
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+  } catch (err1) {
+    dbg('후면 카메라 실패 → 기본 카메라 재시도: ' + err1.name);
+    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  }
+
+  cameraStream = stream;
+  const v = document.getElementById('cameraVideo');
+  v.srcObject = stream;
+  /* iOS 사파리는 사용자 제스처 없이 play() 가 막힐 수 있어 catch 로 감쌉니다. */
+  try { await v.play(); } catch (_) {}
+
+  document.getElementById('cameraError').style.display = 'none';
+  document.getElementById('cameraModal').classList.add('show');
+  dbg('🎥 카메라 스트림 시작');
+}
+
+function closeInAppCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+  const v = document.getElementById('cameraVideo');
+  if (v) { try { v.pause(); } catch (_) {} v.srcObject = null; }
+  document.getElementById('cameraModal').classList.remove('show');
+}
+
+function captureFromCamera() {
+  const v = document.getElementById('cameraVideo');
+  if (!v || !v.videoWidth || !v.videoHeight) {
+    alert('카메라 영상이 아직 준비되지 않았습니다. 잠시 후 다시 눌러 주세요.');
+    return;
+  }
+  /* 현재 프레임을 그대로 캔버스에 복사 */
+  const sc = document.createElement('canvas');
+  sc.width  = v.videoWidth;
+  sc.height = v.videoHeight;
+  sc.getContext('2d').drawImage(v, 0, 0, sc.width, sc.height);
+  dbg(`📸 카메라 캡처 ${sc.width}×${sc.height}`);
+
+  /* DataURL → Image 디코드.
+     toDataURL 은 동기적으로 JPEG 바이너리를 base64 문자열로 만들어줍니다.
+     이걸 다시 <img> 에 넣어 표준 디코드 경로를 거치면, 이후 displayLoadedImage 가
+     파일 업로드 때와 똑같이 처리할 수 있습니다. */
+  const dataUrl = sc.toDataURL('image/jpeg', 0.92);
+  const img = new Image();
+  img.onload  = () => { closeInAppCamera(); displayLoadedImage(img); };
+  img.onerror = () => { closeInAppCamera(); alert('캡처한 이미지를 디코드할 수 없습니다.'); };
+  img.src = dataUrl;
+}
+
+document.getElementById('captureBtn').addEventListener('click', captureFromCamera);
+document.getElementById('cameraCancelBtn').addEventListener('click', closeInAppCamera);
+/* 페이지를 떠날 때 스트림이 살아있으면 카메라 LED 가 계속 켜지므로 정리합니다. */
+window.addEventListener('beforeunload', closeInAppCamera);
+
+/* ================================================================
+ * 2) 미리보기 보정 — 분석에는 영향 없음 (캔버스에만 시각적으로 적용)
+ * ================================================================ */
+brightnessEl.addEventListener('input', () => {
+  brightnessVal.textContent = brightnessEl.value; redraw();
+});
+contrastEl.addEventListener('input', () => {
+  contrastVal.textContent = contrastEl.value; redraw();
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  brightnessEl.value = 0; contrastEl.value = 0;
+  brightnessVal.textContent = '0'; contrastVal.textContent = '0';
+  redraw();
+});
+document.getElementById('reanalyzeBtn').addEventListener('click', () => {
+  if (!originalImage) { alert('먼저 사진을 불러와 주세요.'); return; }
+  runAutoAnalysis();
+});
+
+/* "🗑 사진 지우기" — 사진·분석 결과·메모를 모두 비우고 초기 상태로 되돌립니다.
+   "저장된 기록"(LocalStorage) 은 건드리지 않습니다. 그건 별도 카드의
+   "🗑 모든 기록 지우기" 버튼으로만 지울 수 있습니다.
+
+   사용자가 실수로 누르면 현재 분석이 사라지므로 confirm 으로 한 번 확인합니다.
+   단, 이미 사진이 없는 상태(=originalImage === null)면 묻지 않고 그냥 초기화합니다. */
+document.getElementById('clearImageBtn').addEventListener('click', () => {
+  if (originalImage) {
+    if (!confirm('지금 보이는 사진과 분석 결과, 메모를 모두 지울까요?\n' +
+                 '(저장된 기록은 그대로 유지됩니다.)')) return;
+  }
+
+  // 1) 원본 이미지 / 마지막 분석 결과 비우기
+  originalImage = null;
+  lastAnalysis  = null;
+
+  // 2) 미리보기 캔버스 비우고 placeholder 다시 보이기
+  ctx.filter = 'none';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvas.width = 0; canvas.height = 0; // 캔버스 자리 차지 안 하게
+  previewWrap.classList.add('empty');
+  placeholder.style.display = '';
+
+  // 3) 슬라이더 초기화
+  brightnessEl.value = 0; contrastEl.value = 0;
+  brightnessVal.textContent = '0'; contrastVal.textContent = '0';
+
+  // 4) 분석 결과 카드와 메모(수면/피로/식사/자유 메모) 비우기
+  clearAnalysisCard();
+  resetMemoInputs();
+
+  // 5) 디버그 로그 영역도 깔끔히
+  const debugEl = document.getElementById('debugLog');
+  if (debugEl) { debugEl.textContent = ''; debugEl.style.display = 'none'; }
+
+  dbg('🗑 전체 초기화 완료');
+});
+
+function redraw() {
+  if (!originalImage) return;
+  const b = parseInt(brightnessEl.value, 10) + 100;
+  const c = parseInt(contrastEl.value,   10) + 100;
+  ctx.filter = `brightness(${b}%) contrast(${c}%)`;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
+}
+
+/* ================================================================
+ * 3) 자동 분석 본체
+ *
+ *   원본 이미지를 별도 캔버스에 보정 없이 그려 픽셀 통계를 냅니다.
+ *   중앙 60% 영역만 샘플링해 입술/턱 영향을 줄입니다.
+ *
+ *   분류 기준 (휴리스틱):
+ *   - 백태 픽셀: 채도 낮고 밝기 높음 (R≈G≈B, 평균 > 175)
+ *   - 황태 픽셀: R 와 G 가 높고 B 가 낮음 (노란빛)
+ *   - 그 외 픽셀은 "혀 표면"으로 보고 평균 RGB 로 혀 색 추정
+ *   - 혀 색: 자(B 비율 큼) / 창백(R 낮고 채도 낮음) / 홍(R 매우 큼) / 담홍(중간)
+ *   - 형태: 어두운 픽셀 비율이 높으면 열문 의심 (치흔은 정확한 검출이 어려움)
+ *   - 윤택: 하이라이트(매우 밝은 픽셀) 비율 + 평균 채도로 건조 의심
+ * ================================================================ */
+function autoAnalyzeImage() {
+  if (!originalImage) return null;
+
+  // 보정 없는 별도 캔버스로 분석 (브라이트니스/컨트라스트 영향 제거)
+  const ac = document.createElement('canvas');
+  ac.width = canvas.width;
+  ac.height = canvas.height;
+  const actx = ac.getContext('2d');
+  actx.drawImage(originalImage, 0, 0, ac.width, ac.height);
+
+  const w = ac.width, h = ac.height;
+  const sx = Math.floor(w * 0.20), sy = Math.floor(h * 0.20);
+  const sw = Math.floor(w * 0.60), sh = Math.floor(h * 0.60);
+  const data = actx.getImageData(sx, sy, sw, sh).data;
+  const total = data.length / 4;
+
+  /* ------ 1단계: "혀로 추정되는 픽셀"만 골라내기 ------
+     배경(옷·그림자·치아 등)을 분석에서 제외하지 않으면
+     평균값이 오염됩니다. 다음 조건을 모두 만족하는 픽셀만 채택:
+       (a) 너무 어둡지 않음 (R ≥ 70)
+       (b) 파란빛이 빨간빛보다 강하지 않음 (셔츠/배경 제외)
+       (c) 초록빛이 빨간빛보다 우세하지 않음 (식물·풀잎 제외)
+     혀 자체의 핑크/빨강/자색 톤은 R 값이 G·B 보다 큰 특성을 가집니다. */
+  function isTongueRange(r, g, b) {
+    if (r < 70)         return false;   // 그림자/암부
+    if (b > r + 10)     return false;   // 파란 셔츠·배경
+    if (g > r + 20)     return false;   // 녹색 계열
+    return true;
+  }
+
+  let allR=0, allG=0, allB=0;                       // 샘플 영역 전체 평균
+  let tR=0, tG=0, tB=0, tongueCount=0;              // 혀 표면(코팅 제외)
+  let validCount=0;                                  // "혀로 보이는" 픽셀 총수
+  let whiteCount=0, yellowCount=0;
+  let highlightCount=0, darkCount=0;
+  let satSum=0, validSatSum=0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i+1], b = data[i+2];
+    allR += r; allG += g; allB += b;
+
+    const max = Math.max(r,g,b), min = Math.min(r,g,b);
+    const sat = max === 0 ? 0 : (max - min) / max;
+    satSum += sat;
+
+    if (r > 230 && g > 230 && b > 230) highlightCount++;
+
+    // 혀가 아닌 것으로 보이는 픽셀은 더 이상 분류하지 않고 건너뜀
+    if (!isTongueRange(r, g, b)) continue;
+    validCount++;
+    validSatSum += sat;
+
+    // 혀 영역 내부에서의 어두운 픽셀(열문 후보)
+    if (r < 110 && g < 90 && b < 90) darkCount++;
+
+    // 백태 후보: 밝고 채도 낮은 픽셀 (R≈G≈B)
+    const avg = (r + g + b) / 3;
+    const dev = Math.max(Math.abs(r-avg), Math.abs(g-avg), Math.abs(b-avg));
+    if (avg > 175 && dev < 22) { whiteCount++; continue; }
+
+    // 황태 후보: R·G 가 높고 B 가 낮음
+    if (r > 150 && g > 130 && (g - b) > 35 && Math.abs(r - g) < 40) {
+      yellowCount++; continue;
+    }
+
+    // 그 외 — 혀 표면(설태 아닌 부분)
+    tR += r; tG += g; tB += b; tongueCount++;
+  }
+
+  const avgR = Math.round(allR / total);
+  const avgG = Math.round(allG / total);
+  const avgB = Math.round(allB / total);
+  const tAvgR = tongueCount ? Math.round(tR / tongueCount) : avgR;
+  const tAvgG = tongueCount ? Math.round(tG / tongueCount) : avgG;
+  const tAvgB = tongueCount ? Math.round(tB / tongueCount) : avgB;
+
+  const avgSat         = satSum / total;
+  const validSat       = validCount ? validSatSum / validCount : 0;
+  const validRatio     = validCount / total;       // 샘플 중 혀로 보이는 비율
+  // 코팅·하이라이트·어두움 비율은 "혀로 보이는 픽셀" 기준으로 계산
+  const denom          = Math.max(validCount, 1);
+  const coatingRatio   = (whiteCount + yellowCount) / denom;
+  const whiteRatio     = whiteCount / denom;
+  const yellowRatio    = yellowCount / denom;
+  const highlightRatio = highlightCount / denom;
+  const darkRatio      = darkCount / denom;
+
+  /* (1) 혀 색 — 혀 표면(코팅 제외) 픽셀의 평균 RGB 로 판정.
+        '강홍'은 혀가 매우 붉을 때(R 매우 큼 + R-G 차이 큼) 별도 분류합니다.
+        간열 항진과 관련해 임상적으로 의미가 달라 '홍' 과 구분합니다. */
+  let tongueColor;
+  if      (tAvgB > tAvgR * 0.82 && tAvgR < 190)               tongueColor = '자';
+  else if (tAvgR < 165 && validSat < 0.30)                    tongueColor = '창백';
+  else if (tAvgR > 235 && (tAvgR - tAvgG) > 60)               tongueColor = '강홍';
+  else if (tAvgR > 210 && (tAvgR - tAvgG) > 35)               tongueColor = '홍';
+  else                                                         tongueColor = '담홍';
+
+  /* (2) 설태 — 혀 영역 안에서의 코팅 비율과 광택(highlightRatio)을 함께 봅니다.
+        '니태'(끈끈하고 두꺼우며 반들반들) 와 '황니태'(니태 + 노란색)는
+        픽셀 통계로 어느 정도 추정 가능합니다. */
+  let coating;
+  const isThick   = coatingRatio > 0.35;          // 두꺼운 태
+  const isGlossy  = highlightRatio > 0.015;       // 반들반들(광택)
+  const yellowDom = yellowCount > whiteCount;     // 노란 태가 우세
+  if      (coatingRatio < 0.10)                          coating = '없음';
+  else if (isThick && isGlossy && yellowDom)             coating = '황니태';
+  else if (isThick && isGlossy)                          coating = '니태';
+  else if (coatingRatio > 0.45)                          coating = '후태';
+  else if (yellowDom)                                    coating = '황태';
+  else                                                    coating = '백태';
+
+  /* (3) 형태 — 픽셀 통계만으로는 치흔/열문을 신뢰성 있게 검출하기 어려움.
+        혀 영역 내 어두운 픽셀이 매우 많을 때만(>30%) 열문 의심으로 표시. */
+  let shape;
+  if (darkRatio > 0.30) shape = '열문';
+  else                  shape = '정상';
+
+  /* (4) 윤택 — 하이라이트(반사광) 비율 + 혀 영역 채도 */
+  let moisture;
+  if (highlightRatio < 0.005 && validSat < 0.25) moisture = '건조';
+  else                                            moisture = '정상';
+
+  /* 분석 신뢰도 — 혀로 보이는 픽셀이 너무 적으면 신뢰도 낮음 */
+  const confidence = validRatio < 0.2 ? '낮음 (혀 영역이 작음 — 사진을 다시 찍거나 혀를 더 크게)'
+                  : validRatio < 0.5 ? '보통'
+                  : '높음';
+
+  return {
+    tongueColor, coating, shape, moisture,
+    confidence,
+    metrics: {
+      tongueRGB:    { r: tAvgR, g: tAvgG, b: tAvgB },
+      avgRGB:       { r: avgR, g: avgG, b: avgB },
+      validPct:     +(validRatio    * 100).toFixed(1),
+      coatingPct:   +(coatingRatio  * 100).toFixed(1),
+      whitePct:     +(whiteRatio    * 100).toFixed(1),
+      yellowPct:    +(yellowRatio   * 100).toFixed(1),
+      highlightPct: +(highlightRatio* 100).toFixed(2),
+      darkPct:      +(darkRatio     * 100).toFixed(2),
+      validSat:     +validSat.toFixed(2)
+    }
+  };
+}
+
+/* ================================================================
+ * 4) 규칙 엔진 (변증 분석)
+ *
+ *  - 자동 분석값(tongueColor, coating, shape, moisture)과
+ *    사용자가 직접 표시한 관찰값(manualShape, sideBlue, rootSpot,
+ *    rootBare, redSpots, crackPos)을 함께 사용해 매칭합니다.
+ *  - 조건의 키가 manualObs.* 형태면 manualObs 객체를 들여다봅니다.
+ *  - 매칭된 규칙들은 모두 표시되며, 각 규칙의 의미(desc) 와 권고(advice) 를
+ *    카드 형태로 풀어서 렌더링합니다.
+ *
+ *  ※ 결과 문구(name/desc/advice)는 사용자(만학도, 대체의학)가 학습용으로
+ *    판단할 수 있도록 작성되었습니다. 의료 진단이 아닙니다.
+ * ================================================================ */
+const rules = [
+  /* ── 형태 (사용자 직접 관찰) ─────────────────────────────── */
+  {
+    condition: { 'manualObs.shape': '방대' },
+    name: '비기허 경향 (방대설)',
+    why:  '방대설',
+    desc: '혀가 크고 부어있어 보입니다. 비장(脾)의 기가 부족하면 수습(水濕)을 잘 처리하지 못해 혀가 통통하게 부풀고 양옆이 눌리는 경향이 있습니다.',
+    advice: '찬 음식·과식·단 음식·기름진 음식을 줄이고, 따뜻한 식사를 규칙적으로. 가벼운 산책으로 비위 기능을 도와주세요.'
+  },
+  {
+    condition: { 'manualObs.shape': '수박' },
+    name: '선천적 기·혈 부족 (수박설)',
+    why:  '수박설',
+    desc: '혀가 얇고 작은 편입니다. 선천적으로 기·혈이 부족한 경향으로 봅니다. 쉽게 피로하고 추위에 약한 경우가 많습니다.',
+    advice: '단백질·철분·따뜻한 음식 위주로 섭취하시고, 무리한 다이어트나 과로를 피하세요.'
+  },
+  {
+    condition: { 'manualObs.shape': '사각' },
+    name: '폐 기능 점검 권장 (사각설)',
+    why:  '사각설',
+    desc: '혀가 사각형 형태입니다. 한의학에서는 폐(肺) 계통의 약화와 연관 지어 봅니다. 폐렴·결핵·폐 종양 등의 가능성을 확인할 수 있도록 정밀 진료를 권합니다.',
+    advice: '기침·호흡곤란·체중 감소 같은 호흡기 증상이 함께 있다면 가까운 시일 내 의료기관 진료를 받아보세요.'
+  },
+  {
+    condition: { 'manualObs.shape': '설첨갈라짐' },
+    name: '심진액 고갈 경향 (설첨 하트/갈라짐)',
+    why:  '설첨 갈라짐',
+    desc: '혀끝(설첨)에 하트 모양의 갈라짐이 보입니다. 심(心)의 진액이 부족할 때 자주 나타나며, 가슴 두근거림·불안·불면이 동반되기도 합니다.',
+    advice: '카페인·자극적인 음식·과로를 줄이고, 충분한 수분과 수면을 확보하세요.'
+  },
+  {
+    condition: { 'manualObs.shape': '치흔' },
+    name: '간·담 기능 저하 / 비기허 (치흔설)',
+    why:  '치흔설',
+    desc: '혀 양옆 테두리가 톱니처럼 울룩불룩합니다. 간·담의 소통 기능이 떨어지거나 비기(脾氣)가 부족해 혀가 부어 치아 자국이 생기는 경향입니다.',
+    advice: '스트레스를 풀고, 폭식·찬 음식·야식을 줄이세요. 가벼운 운동과 규칙적인 식사를 권합니다.'
+  },
+
+  /* ── 색상 (자동 분석) ────────────────────────────────────── */
+  {
+    condition: { tongueColor: '강홍' },
+    name: '간열 항진 — 고혈압·부정맥·고지혈증 주의 (강홍설)',
+    why:  '강홍설',
+    desc: '혀 색이 매우 짙은 붉은색입니다. 간열(肝熱)이 강하게 항진된 상태로 보이며, 임상적으로 고혈압·부정맥·고지혈증과 연관되는 경우가 많습니다.',
+    advice: '혈압·콜레스테롤 수치를 점검하시고, 매운 음식·술·과로·수면 부족을 줄이세요. 채소·물 섭취를 늘리세요.'
+  },
+  {
+    condition: { tongueColor: '홍' },
+    name: '간열 경향 (홍설)',
+    why:  '홍설',
+    desc: '혀가 평소보다 붉은 편입니다. 간(肝)에 열이 많은 상태로 보입니다. 두통·눈 충혈·짜증·입쓴맛이 동반되기도 합니다.',
+    advice: '매운 음식·술·튀김·늦은 야식을 줄이고, 충분한 수면과 신선한 채소 섭취를 권합니다.'
+  },
+  {
+    condition: { tongueColor: '창백' },
+    name: '기·혈 부족 경향 (창백)',
+    why:  '창백',
+    desc: '혀 색이 옅고 핏기가 적습니다. 기·혈이 부족한 상태로 보입니다.',
+    advice: '단백질·붉은 채소·따뜻한 식사 위주로 보충하시고, 무리한 활동·다이어트를 피하세요.'
+  },
+  {
+    condition: { tongueColor: '자' },
+    name: '어혈 경향 (자설)',
+    why:  '자설',
+    desc: '혀 색이 자주빛입니다. 혈의 흐름이 정체된 어혈(瘀血) 경향으로 봅니다. 만성 통증·저림·검은 혈색이 동반되기도 합니다.',
+    advice: '오래 앉아있지 말고 자주 움직여 순환을 돕고, 흡연·기름진 식사를 줄이세요.'
+  },
+
+  /* ── 설태 (자동 + 직접 관찰) ─────────────────────────────── */
+  {
+    condition: { coating: '황니태' },
+    name: '습열 — 염증·시력 저하 주의 (황니태)',
+    why:  '황니태',
+    desc: '두껍고 끈끈하며 노란빛이 도는 태입니다. 습(濕)과 열(熱)이 함께 있는 상태로, 만성 염증·시력 저하·황반변성과 연관해 살펴봅니다.',
+    advice: '기름진 음식·단 음식·술을 줄이고, 시력 변화가 있다면 안과 검진을 권합니다.'
+  },
+  {
+    condition: { coating: '니태' },
+    name: '양허·기체 경향 (니태)',
+    why:  '니태',
+    desc: '두껍고 반들반들한 끈끈한 태입니다. 양기(陽氣)가 부족하고 기의 흐름이 막힌(氣滯) 경향으로 봅니다.',
+    advice: '따뜻한 음식·가벼운 운동·복식 호흡으로 기 순환을 도와주세요.'
+  },
+  {
+    condition: { coating: '황태' },
+    name: '습열 경향 (황태)',
+    why:  '황태',
+    desc: '태가 노랗게 끼어 있습니다. 습열(濕熱)이 안에 있는 상태로 봅니다.',
+    advice: '기름진 음식·술·매운 음식을 줄이고 수분 섭취를 늘리세요.'
+  },
+  {
+    condition: { coating: '백태' },
+    name: '양허 / 한증 (백태)',
+    why:  '백태',
+    desc: '태가 하얗게 끼어 있습니다. 양기가 부족하고 오장육부가 차가운(寒) 경향입니다.',
+    advice: '따뜻한 식사·온수·반신욕 등으로 몸을 따뜻하게 하시고, 찬 음식을 줄이세요.'
+  },
+  {
+    condition: { coating: '후태' },
+    name: '담습 경향 (후태)',
+    why:  '후태',
+    desc: '태가 매우 두껍게 깔려 있습니다. 담(痰)·습(濕)이 안에 정체된 경향입니다.',
+    advice: '과식·기름진 음식을 피하고, 가벼운 운동과 충분한 수면을 권합니다.'
+  },
+  {
+    condition: { coating: '없음' },
+    name: '진액 부족 / 신중감 (무태)',
+    why:  '무태',
+    desc: '태가 거의 없습니다. 진액(津液)이 부족한 경향으로, 몸이 무거운 신중감(身重感)이 동반되기도 합니다.',
+    advice: '충분한 수분 섭취, 무리한 발한(땀 빼기)·과로를 피하시고, 부드러운 단백질을 섭취하세요.'
+  },
+
+  /* ── 복합 규칙 (자동 + 자동 / 자동 + 관찰) ───────────────── */
+  {
+    condition: { tongueColor: '창백', 'manualObs.shape': '치흔' },
+    name: '비기허 경향 (창백 + 치흔)',
+    why:  '창백 + 치흔',
+    desc: '창백한 혀에 치흔이 함께 보입니다. 전형적인 비기허(脾氣虛) 상으로 봅니다.',
+    advice: '찬 음식·생식·과식을 줄이고, 따뜻하게 익힌 곡물·뿌리채소 위주의 규칙적 식사가 도움이 됩니다.'
+  },
+  {
+    condition: { tongueColor: '홍', coating: '없음' },
+    name: '음허 경향 (홍설 + 무태)',
+    why:  '홍설 + 무태',
+    desc: '붉은 혀에 태가 거의 없습니다. 음(陰)이 부족해 허열이 뜬 음허(陰虛) 경향입니다. 입마름·야간 발열·수면 장애가 동반되기도 합니다.',
+    advice: '늦게까지 깨어있지 말고, 자극적이거나 마른 음식보다는 수분·양음(滋陰) 식품(배·연근·맥문동차 등)을 권합니다.'
+  },
+  {
+    condition: { moisture: '건조' },
+    name: '진액 부족 경향 (건조)',
+    why:  '건조',
+    desc: '혀 표면의 윤택이 부족해 보입니다. 진액(津液)이 부족한 상태로 봅니다.',
+    advice: '수분 섭취를 충분히 하시고, 뜨겁고 마른 음식·과한 발한 활동을 피하세요.'
+  },
+
+  /* ── 부가 관찰 (사용자 직접 체크) ────────────────────────── */
+  {
+    condition: { 'manualObs.sideBlue': true },
+    name: '간·담 변화 점검 권장 (혀 측면 청색)',
+    why:  '측면 청색',
+    desc: '혀 양옆 테두리가 푸른빛을 띱니다. 담낭염·담석·지방간·간 수치 이상·간경화 등 간담의 변화 가능성이 있습니다.',
+    advice: '간·담 관련 검진(초음파, 간 수치)을 받아보시는 것을 권합니다. 술·기름진 음식을 줄이세요.'
+  },
+  {
+    condition: { 'manualObs.rootSpot': true },
+    name: '신정 고갈 경향 (설근 돌기)',
+    why:  '설근 돌기',
+    desc: '혀뿌리(설근)에 돌기가 보입니다. 신정(腎精)이 고갈된 경향으로 발쪽 문제·족번열(발바닥 화끈거림)·족근통이 동반되기도 합니다.',
+    advice: '과로·만성 수면 부족을 피하고, 검은콩·검은깨·호두 등 보신(補腎) 식품을 권합니다.'
+  },
+  {
+    condition: { 'manualObs.rootBare': true },
+    name: '신장 진액 고갈 경향 (설근 무태)',
+    why:  '설근 무태',
+    desc: '혀뿌리 부위에 태가 없습니다. 신장의 진액이 고갈된 경향으로 부종·방광·전립선 관련 증상을 동반할 수 있습니다.',
+    advice: '수분 섭취·휴식을 충분히 하시고, 부종·소변 문제가 있으면 의료기관 진료를 권합니다.'
+  },
+  {
+    condition: { 'manualObs.redSpots': true },
+    name: '대사장애 / 만성 피로 경향 (망자)',
+    why:  '망자',
+    desc: '태 위로 붉은 점(망자)이 보입니다. 대사 장애와 만성 피로가 누적된 경향으로 봅니다.',
+    advice: '규칙적인 수면, 가벼운 유산소, 채소·과일 섭취로 회복을 도와주세요.'
+  },
+
+  /* ── 열문 위치별 ─────────────────────────────────────────── */
+  {
+    condition: { 'manualObs.crackPos': '중앙' },
+    name: '소화기 진액 부족 (중앙 열문)',
+    why:  '중앙 열문',
+    desc: '혀 중앙부에 갈라짐이 있습니다. 소화기(脾胃) 의 진액이 부족한 경향입니다.',
+    advice: '맵고 마른 음식·과식을 피하고, 죽·삶은 채소처럼 부드러운 음식 위주로.'
+  },
+  {
+    condition: { 'manualObs.crackPos': '세로' },
+    name: '오장육부 전반 진액 고갈 (세로 열문)',
+    why:  '세로 열문',
+    desc: '세로로 길게 뻗은 갈라짐은 오장육부 전반의 진액 고갈 경향으로 봅니다.',
+    advice: '만성 피로·갈증이 심하다면 정밀 진료를 권합니다. 수분·휴식을 우선으로.'
+  },
+  {
+    condition: { 'manualObs.crackPos': '설첨' },
+    name: '심·폐 진액 부족 (설첨 부근 열문)',
+    why:  '설첨 부근 열문',
+    desc: '혀끝 부근의 갈라짐은 심(心)·폐(肺) 부위의 진액 부족 경향입니다.',
+    advice: '카페인·과로·건조한 환경(난방·에어컨 직풍)을 피하시고, 충분히 쉬세요.'
+  },
+];
+
+/* condition 의 키가 'manualObs.xxx' 형태면 record.manualObs[xxx] 와 비교합니다.
+   그 외에는 record[키] 와 단순 비교. 모든 조건이 일치해야 매칭됩니다. */
+function analyzeByRules(record) {
+  const get = (key) => {
+    if (key.startsWith('manualObs.')) {
+      const sub = key.slice('manualObs.'.length);
+      return record.manualObs ? record.manualObs[sub] : undefined;
+    }
+    return record[key];
+  };
+  return rules.filter(rule =>
+    Object.entries(rule.condition).every(([k, v]) => get(k) === v)
+  );
+}
+
+/* 매칭된 규칙들을 한 줄 요약 문장으로 합칩니다.
+   각 규칙의 name 에서 괄호(예: "(방대설)") 와 끝의 "경향" 을 떼어
+   "비기허, 음허 경향이 함께 나타납니다." 같은 자연스러운 문장으로 만듭니다. */
+function buildSentence(matched) {
+  if (matched.length === 0) {
+    return '특별한 변증 경향이 발견되지 않습니다. 기본적으로 안정적인 상태로 보입니다.';
+  }
+  const names = [...new Set(
+    matched.map(r => (r.name || r.result || '')
+      .replace(/\s*\(.+?\)\s*$/, '')   // 끝 괄호 제거
+      .replace(/\s*경향$/, '')         // 끝 "경향" 제거 (한 번 통일해서 다시 붙임)
+      .trim()
+    )
+  )].filter(Boolean);
+  if (names.length === 0) return '매칭된 규칙이 있지만 요약을 만들지 못했습니다.';
+  if (names.length === 1) return `현재 설진 결과는 ${names[0]} 경향이 나타납니다.`;
+  return `현재 설진 결과는 ${names.join(', ')} 경향이 함께 나타납니다.`;
+}
+
+/* ================================================================
+ * 5) 분석 실행 + 화면 표시
+ * ================================================================ */
+function toneClass(field, value) {
+  if (!value) return '';
+  if (field === 'tongueColor' && ['창백','담홍','홍','강홍','자'].includes(value)) return `tone-${value}`;
+  if (field === 'coating') {
+    if (value === '백태')   return 'tone-백';
+    if (value === '황태')   return 'tone-황';
+    if (value === '후태')   return 'tone-후';
+    if (value === '니태')   return 'tone-후';   // 두꺼운 톤이라 후태와 같은 색으로
+    if (value === '황니태') return 'tone-황';   // 노란 톤이라 황태와 같은 색으로
+  }
+  return '';
+}
+
+function runAutoAnalysis() {
+  const result = autoAnalyzeImage();
+  if (!result) return;
+  lastAnalysis = result;
+  renderAnalysisCard(result);
+  dbg(`⑥ 자동 분석: 혀=${result.tongueColor} 태=${result.coating} 형=${result.shape} 윤=${result.moisture}`);
+}
+
+function renderAnalysisCard(result) {
+  // 4가지 추정값
+  document.getElementById('vColor').textContent    = result.tongueColor;
+  document.getElementById('vCoating').textContent  = result.coating;
+  document.getElementById('vShape').textContent    = result.shape;
+  document.getElementById('vMoisture').textContent = result.moisture;
+
+  /* 자동값 + 사용자가 직접 표시한 관찰값을 합쳐 규칙 엔진에 전달합니다.
+     manualObs 가 비어있어도(아무 것도 안 누른 상태) 자동값만으로 매칭됩니다. */
+  const combined = { ...result, manualObs };
+  const matched = analyzeByRules(combined);
+
+  // 한 줄 요약 문장
+  const sentenceEl = document.getElementById('analysisSentence');
+  sentenceEl.classList.remove('empty');
+  sentenceEl.textContent = buildSentence(matched);
+
+  // 결과 태그 (4가지 + 매칭 변증명 짧은 형태)
+  const tagsEl = document.getElementById('analysisTags');
+  const shortName = (r) => (r.name || '')
+    .replace(/\s*\(.+?\)\s*$/, '').trim();
+  tagsEl.innerHTML = [
+    `<span class="tag ${toneClass('tongueColor', result.tongueColor)}">혀: ${result.tongueColor}</span>`,
+    `<span class="tag ${toneClass('coating', result.coating)}">태: ${result.coating}</span>`,
+    `<span class="tag">형: ${result.shape}</span>`,
+    `<span class="tag">윤: ${result.moisture}</span>`,
+    ...matched.map(r => `<span class="tag tone-결과">${escapeHtml(shortName(r))}</span>`)
+  ].join('');
+
+  // 변증 진단 — 매칭된 규칙별 상세 카드
+  renderDiagnosisList(matched);
+
+  // 측정 지표 (참고용)
+  const m = result.metrics;
+  const sw = `<span class="swatch" style="background:rgb(${m.tongueRGB.r},${m.tongueRGB.g},${m.tongueRGB.b})"></span>`;
+  document.getElementById('metricsBox').style.display = 'block';
+  document.getElementById('metricsBox').innerHTML =
+    `[측정 지표]  신뢰도: ${escapeHtml(result.confidence || '-')}\n` +
+    `${sw}혀 표면 평균 RGB(${m.tongueRGB.r}, ${m.tongueRGB.g}, ${m.tongueRGB.b})  ` +
+    `혀로 인식된 영역 ${m.validPct}%\n` +
+    `설태 비율 ${m.coatingPct}% (백 ${m.whitePct}% / 황 ${m.yellowPct}%)\n` +
+    `하이라이트 ${m.highlightPct}% · 어두운 영역 ${m.darkPct}% · 채도 ${m.validSat}`;
+}
+
+function clearAnalysisCard() {
+  document.getElementById('vColor').textContent    = '-';
+  document.getElementById('vCoating').textContent  = '-';
+  document.getElementById('vShape').textContent    = '-';
+  document.getElementById('vMoisture').textContent = '-';
+  const s = document.getElementById('analysisSentence');
+  s.className = 'analysis-sentence empty';
+  s.textContent = '사진을 불러오면 자동으로 변증 분석 결과가 표시됩니다.';
+  document.getElementById('analysisTags').innerHTML = '';
+  document.getElementById('metricsBox').style.display = 'none';
+  document.getElementById('diagnosisSection').style.display = 'none';
+  document.getElementById('diagnosisList').innerHTML = '';
+}
+
+/* 매칭된 규칙들을 .pattern 카드 형태로 풀어서 보여줍니다.
+   각 카드는 변증명(name) + 의미(desc) + 권고(advice) + 매칭 근거(why) 로 구성됩니다.
+   매칭 0건이면 섹션 자체를 숨깁니다(자동 분석값만 출력). */
+function renderDiagnosisList(matched) {
+  const sec  = document.getElementById('diagnosisSection');
+  const list = document.getElementById('diagnosisList');
+  if (!matched || matched.length === 0) {
+    sec.style.display  = 'none';
+    list.innerHTML     = '';
+    return;
+  }
+  sec.style.display = 'block';
+  list.innerHTML = matched.map(r => `
+    <div class="pattern">
+      <div class="name">${escapeHtml(r.name || r.result || '')}</div>
+      <div class="desc">${escapeHtml(r.desc || '')}</div>
+      ${r.advice ? `<div class="advice">${escapeHtml(r.advice)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+/* ================================================================
+ * 5-A) 컨디션 메모 — 알약 버튼 토글 처리
+ *
+ *   같은 그룹(.pill-group) 안의 버튼은 라디오처럼 "한 개만 선택" 으로 동작합니다.
+ *   이미 선택된 버튼을 다시 누르면 선택이 해제됩니다.
+ *   선택 결과는 memoState.{sleep|fatigue|meals} 에 저장됩니다.
+ * ================================================================ */
+function bindMemoPills() {
+  /* ⚠ 셀렉터를 'data-memo 가 있는 그룹' 으로 한정합니다.
+     예전에는 그냥 '.pill-group' 이었는데, 그러면 .observe-card 안의
+     data-obs="shape" / "crackPos" 그룹까지 같이 잡혀서
+     bindObservePills 의 라디오 핸들러와 클릭 한 번에 두 번 실행되어
+     서로의 'selected' 상태를 상쇄해 버려서 버튼이 안 눌리는 것처럼
+     보이는 버그가 있었습니다. */
+  document.querySelectorAll('.pill-group[data-memo]').forEach(group => {
+    const key = group.getAttribute('data-memo'); // sleep / fatigue / meals
+    group.querySelectorAll('.pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const value = btn.getAttribute('data-value');
+        const wasSelected = btn.classList.contains('selected');
+        // 같은 그룹의 모든 버튼에서 선택 해제
+        group.querySelectorAll('.pill').forEach(b => b.classList.remove('selected'));
+        if (wasSelected) {
+          // 같은 버튼을 다시 누르면 토글로 해제
+          memoState[key] = null;
+        } else {
+          btn.classList.add('selected');
+          memoState[key] = value;
+        }
+      });
+    });
+  });
+}
+bindMemoPills();
+
+/* ================================================================
+ * 5-B) 관찰 항목 — 라디오 / 토글 알약 처리
+ *
+ *   - .observe-card 안의 .pill-group(data-obs="shape" / data-obs="crackPos")
+ *     은 라디오처럼 "한 개만" 선택. 이미 선택된 버튼을 다시 누르면 해제.
+ *   - .toggle-grid 의 .pill.toggle 은 각각 독립 boolean. 누르면 켜짐/꺼짐.
+ *   - 어느 쪽이든 값이 바뀌면 lastAnalysis 가 있을 때 즉시 진단 갱신.
+ * ================================================================ */
+function refreshDiagnosisIfReady() {
+  // 사진을 아직 안 불러온 상태라면 분석 카드는 비어 있는 게 맞습니다.
+  if (lastAnalysis) renderAnalysisCard(lastAnalysis);
+}
+
+function bindObservePills() {
+  // 라디오형(.pill-group with data-obs)
+  document.querySelectorAll('.observe-card .pill-group').forEach(group => {
+    const key = group.getAttribute('data-obs'); // shape / crackPos
+    if (!key) return;
+    group.querySelectorAll('.pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const value = btn.getAttribute('data-value');
+        const wasSelected = btn.classList.contains('selected');
+        group.querySelectorAll('.pill').forEach(b => b.classList.remove('selected'));
+        if (wasSelected) {
+          manualObs[key] = null;
+        } else {
+          btn.classList.add('selected');
+          manualObs[key] = value;
+        }
+        refreshDiagnosisIfReady();
+      });
+    });
+  });
+  // 토글형(.pill.toggle, 독립 boolean)
+  document.querySelectorAll('.observe-card .pill.toggle').forEach(btn => {
+    const key = btn.getAttribute('data-toggle'); // sideBlue / rootSpot / rootBare / redSpots
+    if (!key) return;
+    btn.addEventListener('click', () => {
+      const next = !btn.classList.contains('selected');
+      btn.classList.toggle('selected', next);
+      manualObs[key] = next;
+      refreshDiagnosisIfReady();
+    });
+  });
+}
+bindObservePills();
+
+/* 저장 후 메모/관찰 입력을 모두 비워 다음 기록을 깨끗한 상태로 시작 */
+function resetMemoInputs() {
+  memoState = { sleep: null, fatigue: null, meals: null };
+  manualObs = {
+    shape: null, sideBlue: false, rootSpot: false,
+    rootBare: false, redSpots: false, crackPos: null
+  };
+  document.querySelectorAll('.pill.selected').forEach(b => b.classList.remove('selected'));
+  const noteEl = document.getElementById('memoNote');
+  if (noteEl) noteEl.value = '';
+}
+
+/* ================================================================
+ * 6) 저장
+ * ================================================================ */
+document.getElementById('saveBtn').addEventListener('click', () => {
+  if (!originalImage) { alert('먼저 사진을 불러와 주세요.'); return; }
+  if (!lastAnalysis)  { alert('자동 분석 결과가 아직 없습니다. "🔄 다시 분석"을 눌러 주세요.'); return; }
+
+  // 사진은 (보기 보정이 적용된) 미리보기 캔버스 그대로 저장
+  const imageData = canvas.toDataURL('image/jpeg', 0.7);
+
+  const combined = { ...lastAnalysis, manualObs };
+  const matched  = analyzeByRules(combined);
+  const now = new Date();
+
+  /* 자유 메모는 textarea 에서 그대로 읽어와 양 끝 공백만 제거합니다.
+     비워두어도 무방하며, 그 경우 빈 문자열이 저장됩니다. */
+  const note = (document.getElementById('memoNote').value || '').trim();
+
+  const record = {
+    schemaVersion: 6, // v6: manualObs(관찰 항목) 추가, autoAnalysis.matched 가 객체 배열로 확장
+    id: now.getTime(),
+    date: formatDate(now),
+    image: imageData,
+    // 자동 추정 값 (사용자 입력은 없음)
+    tongueColor: lastAnalysis.tongueColor,
+    coating:     lastAnalysis.coating,
+    shape:       lastAnalysis.shape,
+    moisture:    lastAnalysis.moisture,
+    // 사용자가 직접 표시한 관찰 항목 (없으면 모두 null/false)
+    manualObs:   { ...manualObs },
+    autoAnalysis: {
+      sentence: buildSentence(matched),
+      // 매칭된 규칙의 핵심 정보를 함께 저장 — 추후 변화 추이/내보내기에 활용
+      matched:  matched.map(r => ({
+        name:   r.name   || r.result || '',
+        why:    r.why    || '',
+        desc:   r.desc   || '',
+        advice: r.advice || ''
+      })),
+      metrics:  lastAnalysis.metrics
+    },
+    // 그날의 컨디션 메모 — 변화 추이를 해석할 때 쓰입니다
+    memo: {
+      sleep:   memoState.sleep,    // '좋음' / '보통' / '나쁨' / null
+      fatigue: memoState.fatigue,  // '적음' / '보통' / '많음' / null
+      meals:   memoState.meals,    // '가벼움' / '보통' / '과식' / null
+      note:    note                // 자유 텍스트 (빈 문자열 가능)
+    }
+  };
+
+  const records = loadRecords();
+  records.unshift(record);
+  try { saveRecords(records); }
+  catch { alert('저장 공간이 부족합니다. 오래된 기록을 지우고 다시 시도해 주세요.'); return; }
+
+  alert('분석 결과가 저장되었습니다.');
+  resetMemoInputs();
+  renderRecords();
+  renderTrend();
+  renderDataInfo();
+});
+
+/* ================================================================
+ * 7) LocalStorage
+ * ================================================================ */
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch { return []; }
+}
+function saveRecords(arr) { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+/* ================================================================
+ * 8) 저장된 기록 렌더
+ * ================================================================ */
+function renderRecords() {
+  const records = loadRecords();
+  if (records.length === 0) {
+    recordListEl.innerHTML = '<p class="empty-msg">아직 저장된 기록이 없습니다.</p>';
+    return;
+  }
+
+  recordListEl.innerHTML = '';
+  records.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'record';
+
+    const a = r.autoAnalysis || null;
+    const analysisLine = a && a.sentence
+      ? `<div class="analysis-line">📋 ${escapeHtml(a.sentence)}</div>`
+      : '';
+
+    /* 관찰 항목 줄 — v6 기록부터 r.manualObs 가 존재합니다.
+       옛 기록(v5 이하) 은 비어있을 수 있으므로 안전하게 처리합니다. */
+    const obsLine = formatObsLine(r.manualObs);
+
+    /* 메모 줄 — v5 기록부터 r.memo 가 존재합니다.
+       옛 v4 기록은 memo 가 없으므로 안전하게 빈 문자열을 반환합니다. */
+    const memoLine = formatMemoLine(r.memo);
+
+    div.innerHTML = `
+      <img src="${r.image}" alt="혀 사진">
+      <div class="info">
+        <div class="date">${escapeHtml(r.date)}</div>
+        <div class="tags">
+          <span class="tag ${toneClass('tongueColor', r.tongueColor)}">혀: ${escapeHtml(r.tongueColor)}</span>
+          <span class="tag ${toneClass('coating', r.coating)}">태: ${escapeHtml(r.coating)}</span>
+          <span class="tag">형: ${escapeHtml(r.shape)}</span>
+          <span class="tag">윤: ${escapeHtml(r.moisture)}</span>
+        </div>
+        ${analysisLine}
+        ${obsLine}
+        ${memoLine}
+      </div>
+      <button class="del" title="삭제">✕</button>
+    `;
+
+    div.querySelector('img').addEventListener('click', () => openModal(r.image));
+    div.querySelector('.del').addEventListener('click', () => {
+      if (!confirm('이 기록을 삭제할까요?')) return;
+      const arr = loadRecords().filter(x => x.id !== r.id);
+      saveRecords(arr);
+      renderRecords(); renderTrend(); renderDataInfo();
+    });
+
+    recordListEl.appendChild(div);
+  });
+}
+
+/* ================================================================
+ * 9) 큰 사진 모달
+ * ================================================================ */
+function openModal(src) {
+  document.getElementById('modalImg').src = src;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+}
+document.getElementById('modal').addEventListener('click', (e) => {
+  if (e.target.id === 'modal') closeModal();
+});
+
+/* ================================================================
+ * 10) 변화 추이
+ * ================================================================ */
+const COLOR_SCALE    = { '창백':1, '담홍':2, '홍':3, '강홍':3.5, '자':4 };
+const MOISTURE_SCALE = { '정상':0, '건조':1 };
+
+function renderTrend() {
+  const all = loadRecords();
+  const recent = all.slice(0, 5).reverse();   // 오래된 → 최신
+  const summaryEl = document.getElementById('trendSummary');
+  const tableEl   = document.getElementById('trendTable');
+
+  if (recent.length === 0) {
+    summaryEl.innerHTML = '<span class="trend-empty">기록이 2개 이상 쌓이면 변화 방향이 표시됩니다.</span>';
+    tableEl.innerHTML   = '<div class="trend-empty">아직 기록 없음</div>';
+    return;
+  }
+
+  if (recent.length < 2) {
+    summaryEl.innerHTML = '<span class="trend-empty">기록이 1개 — 비교는 2개 이상부터 가능합니다.</span>';
+  } else {
+    const first = recent[0], last = recent[recent.length - 1];
+    const cd = (COLOR_SCALE[last.tongueColor]||0) - (COLOR_SCALE[first.tongueColor]||0);
+    const md = (MOISTURE_SCALE[last.moisture]||0) - (MOISTURE_SCALE[first.moisture]||0);
+    const lines = [`<span class="arrow">📊</span> 최근 ${recent.length}개 기록 비교`];
+    if      (cd >=  2) lines.push(`<span class="arrow">↑</span> 혀 색이 점점 <strong>붉어지고</strong> 있습니다`);
+    else if (cd ===  1) lines.push(`<span class="arrow">↗</span> 혀 색이 다소 <strong>붉어지는</strong> 경향`);
+    else if (cd <= -2) lines.push(`<span class="arrow">↓</span> 혀 색이 점점 <strong>옅어지고</strong> 있습니다`);
+    else if (cd === -1) lines.push(`<span class="arrow">↘</span> 혀 색이 다소 <strong>옅어지는</strong> 경향`);
+    else                lines.push(`<span class="arrow">→</span> 혀 색은 비교적 <strong>안정적</strong>입니다`);
+    if      (md > 0) lines.push(`<span class="arrow">↑</span> <strong>건조해지는</strong> 경향`);
+    else if (md < 0) lines.push(`<span class="arrow">↓</span> 다시 <strong>윤택해지는</strong> 경향`);
+    else             lines.push(`<span class="arrow">→</span> 윤택 상태는 안정적`);
+    summaryEl.innerHTML = lines.join('<br>');
+  }
+
+  tableEl.innerHTML = recent.map(r => {
+    const bars = '▮'.repeat(COLOR_SCALE[r.tongueColor] || 0).padEnd(4, '·');
+    const mMark = (MOISTURE_SCALE[r.moisture] || 0) ? '▣' : '─';
+    const sd = (r.date || '').slice(5, 16);
+    return `<div class="trend-row">
+      <span class="d">${escapeHtml(sd)}</span>
+      <span>혀 ${bars} ${escapeHtml((r.tongueColor||'?').padEnd(2,' '))}  태:${escapeHtml(r.coating||'?')}  윤:${mMark}</span>
+    </div>`;
+  }).join('');
+}
+
+/* ================================================================
+ * 11) 데이터 내보내기 / 전체 삭제 / 용량 표시
+ * ================================================================ */
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const records = loadRecords();
+  if (records.length === 0) { alert('내보낼 기록이 없습니다.'); return; }
+  const payload = {
+    appName: '설진 학습 도우미 (자동 분석)',
+    schemaVersion: 5, // 메모(수면/피로/식사/자유메모) 필드 포함
+    exportedAt: new Date().toISOString(),
+    count: records.length,
+    records
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  a.href = url; a.download = `tongue-records-${stamp}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!confirm('정말 모든 기록을 삭제하시겠습니까?\n복구할 수 없습니다.')) return;
+  if (!confirm('마지막 확인입니다. 모든 기록을 삭제할까요?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  renderRecords(); renderTrend(); renderDataInfo();
+});
+
+function renderDataInfo() {
+  const records = loadRecords();
+  const raw = localStorage.getItem(STORAGE_KEY) || '';
+  const kb = (raw.length / 1024).toFixed(1);
+  document.getElementById('dataInfo').textContent =
+    `기록 ${records.length}개 · 저장 용량 약 ${kb} KB`;
+}
+
+/* ================================================================
+ * 유틸
+ * ================================================================ */
+function formatDate(d) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+/* 저장된 기록 한 줄에 들어갈 "관찰 항목" 요약을 만들어 줍니다.
+   사용자가 아무 것도 표시하지 않았으면 빈 문자열을 반환해 줄 자체를 숨깁니다. */
+function formatObsLine(obs) {
+  if (!obs) return '';
+  const parts = [];
+  if (obs.shape)       parts.push(`형: ${obs.shape}`);
+  if (obs.crackPos)    parts.push(`열문: ${obs.crackPos}`);
+  if (obs.sideBlue)    parts.push('측면 청색');
+  if (obs.rootSpot)    parts.push('설근 돌기');
+  if (obs.rootBare)    parts.push('설근 무태');
+  if (obs.redSpots)    parts.push('망자');
+  if (parts.length === 0) return '';
+  // .memo-line 의 보라색 톤 대신 관찰 카드 색(파란계)에 맞춰 인라인 스타일 살짝 변형
+  return `<div class="memo-line" style="background:#F0F4F8;border-left-color:#5A7AA8;color:#3F4A6B;">🔎 ${escapeHtml(parts.join(' · '))}</div>`;
+}
+
+/* 저장된 기록 한 줄에 들어갈 메모 표시를 만들어 줍니다.
+   memo 가 없거나(v4 이전 기록) 모두 비어 있으면 빈 문자열을 반환해
+   .memo-line 박스 자체가 그려지지 않도록 합니다. */
+function formatMemoLine(memo) {
+  if (!memo) return '';
+  const parts = [];
+  if (memo.sleep)   parts.push(`수면: ${memo.sleep}`);
+  if (memo.fatigue) parts.push(`피로: ${memo.fatigue}`);
+  if (memo.meals)   parts.push(`식사: ${memo.meals}`);
+  const tagText = parts.join(' · ');
+  const note    = (memo.note || '').trim();
+  if (!tagText && !note) return '';
+
+  // 태그 영역과 자유 메모를 두 줄로 구분 표시 (둘 중 하나만 있어도 OK)
+  const head = tagText ? `📝 ${escapeHtml(tagText)}` : '📝';
+  const body = note    ? `\n${escapeHtml(note)}`     : '';
+  return `<div class="memo-line">${head}${body}</div>`;
+}
+
+/* ================================================================
+ * 향후 확장: TensorFlow.js 모델로 자동 분석 정확도 높이기
+ *
+ *   현재 이 앱은 픽셀 색 통계 휴리스틱으로 동작합니다.
+ *   더 정확한 분류를 원하면 사전 학습된 모델을 붙일 수 있습니다.
+ *
+ *   [붙이는 방법]
+ *   1. HEAD 안에 SCRIPT 태그를 한 줄 추가하세요. 예:
+ *      <SCRIPT src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"><\/SCRIPT>
+ *      (실제로는 소문자로 쓰고, \/ 는 빼세요. 여기서는 HTML 파서가 주석 안의
+ *       닫는 태그를 진짜로 오인하지 않도록 변형해서 적어둔 것입니다.)
+ *   2. 학습된 모델(model.json + weights)을 같은 폴더에 두기.
+ *   3. 아래 함수의 주석을 풀어 사용:
+ *
+ *   // let _model = null;
+ *   // async function loadTongueModel() {
+ *   //   if (_model) return _model;
+ *   //   _model = await tf.loadLayersModel('model/tongue-model.json');
+ *   //   return _model;
+ *   // }
+ *   // async function predictWithTensorflow() {
+ *   //   if (typeof tf === 'undefined' || !originalImage) return null;
+ *   //   const model = await loadTongueModel();
+ *   //   const tensor = tf.tidy(() =>
+ *   //     tf.browser.fromPixels(canvas)
+ *   //       .resizeBilinear([224, 224]).toFloat().div(255).expandDims(0)
+ *   //   );
+ *   //   const pred = await model.predict(tensor).data();
+ *   //   tensor.dispose();
+ *   //   return pred;
+ *   // }
+ *
+ *   4. 내보낸 JSON 데이터(record.image=base64, record.tongueColor=라벨) 구조는
+ *      그대로 유지되어 학습 데이터셋으로 바로 활용할 수 있습니다.
+ * ================================================================ */
+
+/* ----- 시작 ----- */
+renderRecords();
+renderTrend();
+renderDataInfo();
+clearAnalysisCard();
+</script>
+</body>
+</html>
